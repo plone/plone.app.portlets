@@ -1,0 +1,4 @@
+Fix traversing to a view which does not support acquisition on a portlet assignment mapping.
+A URL like ``++contextportlets++plone.rightcolumn/resolveuid/<uid>`` no longer gives a 404, so images in the rich text field of a static text portlet are shown in the editor again.
+See `Products.CMFPlone issue 2283 <https://github.com/plone/Products.CMFPlone/issues/2283>`_.
+@petschki

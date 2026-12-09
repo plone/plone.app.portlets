@@ -1,6 +1,7 @@
 from .interfaces import IGroupDashboardPortletAssignmentMapping
 from .interfaces import IUserPortletAssignmentMapping
 from Acquisition import aq_base
+from Acquisition.interfaces import IAcquirer
 from BTrees.OOBTree import OOBTree
 from OFS.SimpleItem import SimpleItem
 from plone.i18n.normalizer.interfaces import IIDNormalizer
@@ -93,7 +94,9 @@ class PortletAssignmentMappingTraverser(ItemTraverser):
 
     def publishTraverse(self, request, name):
         ob = ItemTraverser.publishTraverse(self, request, name)
-        return ob.__of__(self.context)
+        if IAcquirer.providedBy(ob):
+            ob = ob.__of__(self.context)
+        return ob
 
 
 @implementer(INameChooser)
