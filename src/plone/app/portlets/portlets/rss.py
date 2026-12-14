@@ -1,5 +1,6 @@
 from .. import PloneMessageFactory as _
 from ..portlets import base
+from ._download import _download
 from DateTime import DateTime
 from DateTime.interfaces import DateTimeError
 from html import unescape
@@ -15,7 +16,6 @@ from zope.interface import Invalid
 
 import feedparser
 import os
-import requests
 import time
 
 # Accept these bozo_exceptions encountered by feedparser when parsing
@@ -148,50 +148,22 @@ def _download_feed_and_response(url, limit=MAXIMUM_RSS_FEED_SIZE_BYTES, headers=
     _rss_feed_url_validator function.
 
     We add a timeout and limit the maximum data we read, to avoid requesting
-    a 2 GB file.
+    a 2 GB file.  We only connect to public IP addresses.
 
     This function may raise exceptions from the requests library, or raise its
     own ValueErrors.  The caller should catch and handle this, if wanted.
 
-    For testing, you could create a 10 MB file: `truncate -s 10M 10m.txt`.
-    Then run `python -m http.server [optional port]` to serve it.
-
-    For testing if streaming connections are handled correctly, just upload
-    a file to Plone (possibly in a separate instance) and use its download
-    url.  You can edit `plone.namedfile.utils/__init__.py` function
-    `filestream_range_iterator`  and add some logging or a `time.sleep`
-    in its `read` method.
+    See tests/test_download.py for tests with a local server.  Note that
+    downloading from a local server is refused, unless you switch off the
+    address check.
 
     The function returns the contents of the feed, and the full response.
     Then the caller can still do something based on the response.
     """
-    if limit <= 0:
-        raise ValueError("You must pass a limit for the number of bytes.")
-    # Don't allow redirects.  Otherwise that could circumvent our url validator.
-    # A connect and read timeout of slightly more than 3 seconds is recommended.
-    # See https://docs.python-requests.org/en/latest/user/advanced/#timeouts
-    response = requests.get(
-        url, stream=True, allow_redirects=False, timeout=3.5, headers=headers
-    )
-    response.raise_for_status()
-    chunk = b""
-    if response.status_code == 304:
-        # not modified
-        return chunk, response
-
-    # Check the content length header, if it exists.
-    length = response.headers.get("Content-Length")
-    if length and int(length) > limit:
-        raise ValueError("Content-Length header too large")
-
-    # Try to read at most until limit plus 1 bytes.  We may get less, which
-    # is fine.  If we get more than the limit, then we refuse: we don't want
-    # to load a multi Gigabyte file.  Note that internally this may very
-    # well use multiple chunked requests.
-    for chunk in response.iter_content(limit + 1):
-        if len(chunk) > limit:
-            raise ValueError("Downloaded too much content.")
-    return chunk, response
+    # Only connect to public IP addresses: the url validator only checks the
+    # host name, which may still resolve to an internal address.
+    # Do not follow redirects, otherwise that could circumvent our validator.
+    return _download(url, limit, headers=headers)
 
 
 class IFeed(Interface):
@@ -383,6 +355,15 @@ class RSSFeed:
                     self._siteurl = d.feed.link
                 except AttributeError:
                     self._siteurl = ""
+                if self._siteurl:
+                    try:
+                        _normal_url_validator(self._siteurl)
+                    except Invalid:
+                        # We don't want JavaScript links in here.
+                        logger.warning(
+                            "Refusing to use site link from RSS feed %r", self._siteurl
+                        )
+                        self._siteurl = ""
 
                 self._items = []
                 for item in d["items"]:
