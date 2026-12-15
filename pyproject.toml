@@ -10,7 +10,7 @@ requires = ["setuptools>=68.2,<83", "wheel"]
 
 [project]
 name = "plone.app.portlets"
-version = "7.0.3.dev0"
+version = "7.0.3"
 description = "Plone integration for the basic plone.portlets package"
 classifiers = [
     "Development Status :: 5 - Production/Stable",
