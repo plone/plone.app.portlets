@@ -8,6 +8,19 @@ Changelog
 
 .. towncrier release notes start
 
+5.0.9 (2026-12-15)
+------------------
+
+Bug fixes:
+
+
+- Security: RSS portlet: when downloading a feed, only connect to public IP addresses.
+  A host name may pass the url validator, but still resolve to an internal address.
+  Enforce the size limit for chunked responses, and read all chunks instead of only the last one.
+  Do not use the site link of the feed when it is not a normal http(s) url, for example a ``javascript:`` url.
+  [maurits]
+
+
 5.0.8 (2026-06-23)
 ------------------
 
