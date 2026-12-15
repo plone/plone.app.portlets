@@ -70,6 +70,7 @@ setup(
         "Products.PythonScripts",
         "Products.statusmessages",
         "requests",
+        "urllib3>=2",
         "z3c.form",
         "zope.annotation",
         "zope.browser",
