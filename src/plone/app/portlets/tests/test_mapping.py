@@ -5,11 +5,14 @@ from plone.app.portlets.storage import PortletAssignmentMapping
 from plone.app.portlets.tests.base import PortletsTestCase
 from plone.portlets.interfaces import IPortletAssignmentMapping
 from plone.portlets.interfaces import IPortletManager
+from zope.component import getGlobalSiteManager
 from zope.component import getMultiAdapter
 from zope.component import getUtility
 from zope.container.interfaces import INameChooser
+from zope.interface import Interface
 from zope.publisher.interfaces import NotFound
 from zope.publisher.interfaces.browser import IBrowserPublisher
+from zope.publisher.interfaces.browser import IDefaultBrowserLayer
 
 import unittest
 
@@ -66,6 +69,24 @@ class TestTraverser(PortletsTestCase):
         view = self.traverser.publishTraverse(self.folder.REQUEST, "+")
         self.assertTrue(isinstance(view, PortletAdding))
         self.assertTrue(view.aq_parent is self.mapping)
+
+    def testTraverseToViewWithoutAcquisition(self):
+        # A view does not need to support acquisition, e.g. resolveuid.
+        class PlainView:
+            def __init__(self, context, request):
+                self.context = context
+                self.request = request
+
+        sm = getGlobalSiteManager()
+        required = (Interface, IDefaultBrowserLayer)
+        sm.registerAdapter(PlainView, required, Interface, name="plain-view")
+        self.addCleanup(
+            sm.unregisterAdapter, PlainView, required, Interface, name="plain-view"
+        )
+
+        view = self.traverser.publishTraverse(self.folder.REQUEST, "plain-view")
+        self.assertTrue(isinstance(view, PlainView))
+        self.assertTrue(view.context is self.mapping)
 
     def testTraverseToNonExistent(self):
         self.assertRaises(
